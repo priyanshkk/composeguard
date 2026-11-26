@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ComposeGuard — Offline Docker Compose Validator for Homelabs &amp; CI</title>
+  <meta name="description" content="Catch hardcoded secrets, port conflicts, privileged containers and unpinned images before you deploy. Free, offline, Python CLI with JSON output and CI exit codes." />
+  <meta name="keywords" content="docker compose validator, docker compose lint, homelab, self hosted, devops, CI, python cli, offline, privacy first" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://priyanshkk.github.io/composeguard/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://priyanshkk.github.io/composeguard/" />
+  <meta property="og:title" content="ComposeGuard — Offline Docker Compose Validator" />
+  <meta property="og:description" content="Deployment-readiness audit for Docker Compose files. 12 rules, zero network calls, CI-ready." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"ComposeGuard","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","url":"https://priyanshkk.github.io/composeguard/","codeRepository":"https://github.com/priyanshkk/composeguard","author":{"@type":"Person","name":"Priyanshu Kumar","url":"https://priyanshkk.github.io/"},"offers":{"@type":"Offer","price":"0"}}
+  </script>
+  <style>
+    :root { --bg:#070b16; --panel:#111827; --line:#22304a; --txt:#e8eefb; --muted:#98a7c2; --accent:#5eead4; --blue:#7c9cff; --red:#fb7185; --amber:#fbbf24; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; overflow-x:hidden; }
+    .glow { position:fixed; border-radius:50%; filter:blur(110px); opacity:.22; z-index:-1; animation:float 16s ease-in-out infinite alternate; }
+    .g1 { width:420px; height:420px; background:var(--accent); top:-120px; left:-100px; }
+    .g2 { width:480px; height:480px; background:var(--blue); top:30%; right:-180px; animation-delay:-6s; }
+    @keyframes float { to { transform:translate(60px,80px) scale(1.15); } }
+    .wrap { max-width:1080px; margin:auto; padding:0 20px; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:22px 0; }
+    .brand { font-weight:800; letter-spacing:-.03em; font-size:1.15rem; color:var(--txt); text-decoration:none; }
+    .brand span { color:var(--accent); }
+    nav a { color:var(--muted); text-decoration:none; margin-left:22px; font-size:.92rem; }
+    nav a:hover { color:var(--txt); }
+    .hero { padding:70px 0 46px; text-align:center; }
+    .pill { display:inline-block; border:1px solid var(--line); background:#0f172abb; padding:7px 15px; border-radius:99px; color:var(--accent); font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; }
+    h1 { font-size:clamp(2.2rem,6vw,4rem); line-height:1.08; letter-spacing:-.045em; margin:22px auto 16px; max-width:900px; }
+    h1 em { font-style:normal; background:linear-gradient(90deg,var(--accent),var(--blue)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .sub { color:var(--muted); max-width:680px; margin:0 auto 28px; font-size:1.08rem; }
+    .cmd { display:inline-flex; align-items:center; gap:14px; background:#0b1220; border:1px solid var(--line); border-radius:14px; padding:13px 18px; font-family:ui-monospace,Consolas,monospace; font-size:.95rem; }
+    .cmd button { border:0; background:#1e293b; color:var(--accent); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; font-size:.8rem; }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:52px 0 10px; }
+    .stat { border:1px solid var(--line); background:#0d1526cc; border-radius:14px; padding:20px 14px; text-align:center; }
+    .stat b { display:block; font-size:1.6rem; color:var(--accent); }
+    .stat small { color:var(--muted); }
+    section { padding:60px 0; }
+    h2 { font-size:clamp(1.6rem,3.5vw,2.3rem); letter-spacing:-.03em; margin:0 0 10px; }
+    .lead { color:var(--muted); margin:0 0 26px; max-width:700px; }
+    .checker { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card { background:#0d1526dd; border:1px solid var(--line); border-radius:16px; padding:20px; }
+    textarea { width:100%; min-height:300px; resize:vertical; background:#070d19; color:#cfe3ff; border:1px solid var(--line); border-radius:10px; padding:14px; font:13px/1.5 ui-monospace,Consolas,monospace; }
+    .btn { margin-top:12px; border:0; border-radius:10px; padding:11px 18px; background:linear-gradient(90deg,var(--accent),var(--blue)); color:#06111f; font-weight:800; cursor:pointer; }
+    .btn:hover { filter:brightness(1.1); }
+    #out { font:13px/1.55 ui-monospace,Consolas,monospace; white-space:pre-wrap; min-height:300px; color:var(--muted); }
+    .err { color:var(--red); } .warn { color:var(--amber); } .info { color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .rule { border:1px solid var(--line); background:#0d1526aa; border-radius:14px; padding:18px; transition:transform .2s,border-color .2s; }
+    .rule:hover { transform:translateY(-4px); border-color:var(--accent); }
+    .rule code { color:var(--accent); font-size:.82rem; }
+    .tag { float:right; font-size:.68rem; padding:2px 7px; border-radius:99px; text-transform:uppercase; }
+    .tag.e { background:#fb718522; color:var(--red); } .tag.w { background:#fbbf2422; color:var(--amber); } .tag.i { background:#7c9cff22; color:var(--blue); }
+    .rule p { margin:10px 0 0; color:var(--muted); font-size:.9rem; }
+    pre { background:#070d19; border:1px solid var(--line); border-radius:14px; padding:18px; overflow:auto; font:13px/1.6 ui-monospace,Consolas,monospace; color:#cfe3ff; }
+    footer { border-top:1px solid var(--line); padding:30px 0 60px; color:var(--muted); font-size:.9rem; }
+    footer a { color:var(--accent); text-decoration:none; }
+    @media (max-width:760px) { .stats,.grid,.checker { grid-template-columns:1fr; } nav a { margin-left:12px; } .hero { padding-top:40px; } }
+  </style>
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#top">compose<span>guard</span></a>
+      <nav><a href="#checker">Quick check</a><a href="#rules">Rules</a><a href="https://github.com/priyanshkk/composeguard">GitHub</a></nav>
+    </header>
+
+    <main id="top">
+      <div class="hero">
+        <span class="pill">Offline · Python · MIT</span>
+        <h1>Ship Docker Compose without the <em>3 a.m. surprises</em>.</h1>
+        <p class="sub">ComposeGuard audits your Compose files for hardcoded secrets, port conflicts, privileged containers and unpinned images — before they reach your homelab or your CI pipeline.</p>
+        <div class="cmd"><span>pip install composeguard</span><button id="copy">Copy</button></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>12</b><small>deterministic rules</small></div>
+        <div class="stat"><b>0</b><small>network calls</small></div>
+        <div class="stat"><b>17</b><small>automated tests</small></div>
+        <div class="stat"><b>100%</b><small>offline &amp; explainable</small></div>
+      </div>
+
+      <section id="checker">
+        <h2>Try a quick check</h2>
+        <p class="lead">A browser-side subset checker — instant, private, nothing leaves your device. For the full 12-rule audit (including <code>env_file</code> paths and long syntax), use the CLI.</p>
+        <div class="checker">
+          <div class="card">
+            <label for="yaml"><strong>docker-compose.yml</strong></label>
+            <textarea id="yaml" spellcheck="false"></textarea>
+            <button class="btn" id="run">Check my Compose →</button>
+          </div>
+          <div class="card"><strong>Report</strong><div id="out">Results will appear here. Edit the YAML on the left and press the button.</div></div>
+        </div>
+      </section>
+
+      <section id="rules">
+        <h2>What it catches</h2>
+        <p class="lead">Every finding has a stable rule ID, so you can document exceptions and silence nothing by accident.</p>
+        <div class="grid" id="rulegrid"></div>
+      </section>
+
+      <section>
+        <h2>Drops straight into CI</h2>
+        <p class="lead">JSON output and severity-based exit codes mean one line in any pipeline.</p>
+        <pre>- run: pip install composeguard
+- run: composeguard docker-compose.yml --fail-on warning</pre>
+      </section>
+    </main>
+
+    <footer>
+      Built by <a href="https://github.com/priyanshkk">Priyanshu Kumar</a> ·
+      <a href="https://github.com/priyanshkk/composeguard">Source</a> ·
+      <a href="https://priyanshkk.github.io/">Portfolio</a> · MIT License
+    </footer>
+  </div>
+
+  <script>
+    const RULES = [
+      ["CG000","error","Valid services mapping or readable YAML"],
+      ["CG001","warning","Unpinned images such as :latest"],
+      ["CG002","error","Hardcoded passwords, tokens and API keys"],
+      ["CG003","error","privileged: true containers"],
+      ["CG004","warning","Missing restart policy"],
+      ["CG005","error","Duplicate published host ports"],
+      ["CG006","warning","Ports bound to every interface"],
+      ["CG007","info","Missing healthcheck"],
+      ["CG008","error","Missing env_file"],
+      ["CG009","info","Obsolete version: key"],
+      ["CG010","error","depends_on an undefined service"],
+      ["CG011","error","Duplicate container_name"],
+    ];
+    const grid = document.getElementById("rulegrid");
+    RULES.forEach(([id, sev, text]) => {
+      const d = document.createElement("div");
+      d.className = "rule";
+      const cls = sev === "error" ? "e" : sev === "warning" ? "w" : "i";
+      d.innerHTML = `<span class="tag ${cls}">${sev}</span><code>${id}</code><p>${text}</p>`;
+      grid.appendChild(d);
+    });
+
+    document.getElementById("yaml").value = `version: "3.9"\n\nservices:\n  web:\n    image: nginx:latest\n    ports:\n      - "8080:80"\n    depends_on:\n      - api\n\n  api:\n    image: myapi:1.0\n    privileged: true\n    environment:\n      API_KEY: abc123\n    ports:\n      - "8080:8000"`;
+
+    document.getElementById("copy").onclick = async () => {
+      await navigator.clipboard.writeText("pip install composeguard");
+      document.getElementById("copy").textContent = "Copied";
+    };
+
+    function quickCheck(text) {
+      const services = {};
+      let current = null, inServices = false, baseIndent = 0;
+      const findings = [];
+      const add = (rule, sev, svc, msg) => findings.push({ rule, sev, svc, msg });
+      if (/^\s*version\s*:/m.test(text)) add("CG009", "info", "-", "'version:' is ignored by Compose v2.");
+
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.replace(/#.*$/, "");
+        if (!line.trim()) continue;
+        const indent = line.match(/^\s*/)[0].length;
+        if (/^\s*services\s*:/.test(line)) { inServices = true; baseIndent = indent; continue; }
+        if (!inServices) continue;
+        if (indent <= baseIndent) { inServices = false; continue; }
+        const m = line.trim().match(/^([A-Za-z0-9_.-]+):\s*(.*)$/);
+        if (!m) continue;
+        const key = m[1], val = m[2].trim();
+        if (indent === baseIndent + 2 && !key.includes(".")) {
+          current = key; services[current] = { keys: {}, ports: [], env: [], depends: [] };
+          continue;
+        }
+        if (!current) continue;
+        const s = services[current].keys;
+        if (key === "image" && (val.endsWith(":latest") || (val && !val.slice(val.lastIndexOf("/") + 1).includes(":")))) {
+          add("CG001", "warning", current, `Image '${val}' is not pinned to a version.`);
+        }
+        if (key === "privileged" && val === "true") add("CG003", "error", current, "privileged: true grants root-level host access.");
+        if (key === "restart") s.restart = val;
+        if (key === "healthcheck") s.healthcheck = true;
+        if (key === "container_name") s.containerName = val;
+        if (key === "environment") s.inEnv = true;
+        if (key === "depends_on") s.inDepends = true;
+        if (key === "ports" && val.startsWith("-")) services[current].ports.push(val.slice(1).trim().replace(/^["']|["']$/g, ""));
+      }
+
+      for (const [name, s] of Object.entries(services)) {
+        if (!s.keys.restart) add("CG004", "warning", name, "No restart policy; add 'restart: unless-stopped'.");
+        if (!s.keys.healthcheck) add("CG007", "info", name, "No healthcheck defined.");
+      }
+
+      // Second pass for indented keys inside environment, ports and depends_on.
+      let block = null;
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.replace(/#.*$/, "");
+        if (!line.trim()) continue;
+        const indent = line.match(/^\s*/)[0].length;
+        const t = line.trim();
+        if (/^\s*services\s*:/.test(line)) { block = null; continue; }
+        if (indent >= 4 && /^[A-Za-z0-9_.-]+:\s*$/.test(t)) {
+          const k = t.slice(0, -1);
+          if (["environment", "depends_on", "ports"].includes(k)) block = k;
+          continue;
+        }
+        if (t.startsWith("- ")) {
+          const item = t.slice(2).trim().replace(/^["']|["']$/g, "");
+          if (block === "environment" && /=/.test(item)) {
+            const [k, v] = item.split(/=(.*)/);
+            if (/(PASSWORD|TOKEN|SECRET|API_KEY|KEY|CREDENTIAL)/i.test(k) && v && !v.startsWith("${")) {
+              add("CG002", "error", current || "-", `Hardcoded value for ${k}; use \${${k}} with an .env file.`);
+            }
+          }
+          if (block === "depends_on" && current && !(item in services)) {
+            add("CG010", "error", current, `depends_on references undefined service '${item}'.`);
+          }
+          if (block === "ports") {
+            const parts = item.split(":");
+            const host = parts.length === 3 ? parts[1] : parts[0];
+            const port = Number(host.split("-")[0]);
+            if (!Number.isNaN(port)) services[current].ports.push(port);
+          }
+        } else if (indent >= 6 && /=/.test(t) && block === "environment" && current) {
+          const idx = t.indexOf("="), k = t.slice(0, idx).trim(), v = t.slice(idx + 1).trim();
+          if (/(PASSWORD|TOKEN|SECRET|API_KEY|KEY|CREDENTIAL)/i.test(k) && v && !v.startsWith("${")) {
+            add("CG002", "error", current, `Hardcoded value for ${k}; use \${${k}} with an .env file.`);
+          }
+        } else if (indent >= 4 && /^[\w-]+\s*:\s*\S/.test(t) && block === "environment" && current) {
+          const idx = t.indexOf(":"), k = t.slice(0, idx).trim(), v = t.slice(idx + 1).trim().replace(/^["']|["']$/g, "");
+          if (/(PASSWORD|TOKEN|SECRET|API_KEY|KEY|CREDENTIAL)/i.test(k) && v && !v.startsWith("${")) {
+            add("CG002", "error", current, `Hardcoded value for ${k}; use \${${k}} with an .env file.`);
+          }
+        }
+      }
+
+      const seen = {};
+      for (const [name, s] of Object.entries(services)) {
+        for (const p of s.ports) {
+          const n = Number(String(p).split(":").slice(-2)[0]);
+          if (!Number.isNaN(n)) {
+            if (seen[n]) add("CG005", "error", name, `Host port ${n} is already published by '${seen[n]}'.`);
+            else seen[n] = name;
+          }
+        }
+        if (s.keys.containerName) {
+          seen["c:" + s.keys.containerName] = seen["c:" + s.keys.containerName] || [];
+          if (seen["c:" + s.keys.containerName].length) add("CG011", "error", name, `container_name '${s.keys.containerName}' is duplicated.`);
+          seen["c:" + s.keys.containerName].push(name);
+        }
+      }
+      const counts = { error: 0, warning: 0, info: 0 };
+      findings.forEach(f => counts[f.sev]++);
+      const score = Math.max(0, 100 - counts.error * 10 - counts.warning * 4 - counts.info);
+      const lines = findings.map(f => `[${f.sev.toUpperCase().padEnd(7)}] ${f.rule}  ${f.svc.padEnd(12)} ${f.msg}`);
+      lines.push("", `Score ${score}/100 · ${counts.error} errors · ${counts.warning} warnings · ${counts.info} info`);
+      return { html: lines.map(l => {
+        const esc = l.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        if (esc.startsWith("[ERROR")) return `<span class="err">${esc}</span>`;
+        if (esc.startsWith("[WARN")) return `<span class="warn">${esc}</span>`;
+        if (esc.startsWith("[INFO")) return `<span class="info">${esc}</span>`;
+        return esc;
+      }).join("\n") };
+    }
+
+    document.getElementById("run").onclick = () => {
+      const out = document.getElementById("out");
+      try { out.innerHTML = quickCheck(document.getElementById("yaml").value).html; }
+      catch (e) { out.textContent = "Could not check this YAML: " + e.message; }
+    };
+  </script>
+</body>
+</html>
